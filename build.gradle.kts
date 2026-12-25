@@ -177,6 +177,10 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions.apiVersion.set(KotlinVersion.KOTLIN_2_0)
 }
 
+tasks.jar {
+    from(rootProject.file("LICENSE")) { rename { "LICENSE_${base.archivesName.get()}" } }
+}
+
 // Each version node publishes itself as one Modrinth version (`./gradlew publishMods`).
 publishMods {
     file = tasks.named<AbstractArchiveTask>("remapJar").flatMap { it.archiveFile }

@@ -53,6 +53,7 @@ tasks.test {
 tasks.jar { enabled = false }
 tasks.shadowJar {
     archiveClassifier.set("")
+    from(rootDir.resolve("../LICENSE")) { rename { "LICENSE_simple-player-heads-plugin" } }
 }
 tasks.build {
     dependsOn(tasks.shadowJar)

@@ -126,6 +126,10 @@ java {
 }
 
 // Publish the non-remapped jar (unobfuscated 26+ has no remapJar).
+tasks.jar {
+    from(rootProject.file("LICENSE")) { rename { "LICENSE_${base.archivesName.get()}" } }
+}
+
 publishMods {
     file = tasks.named<AbstractArchiveTask>("jar").flatMap { it.archiveFile }
     type = ReleaseType.STABLE

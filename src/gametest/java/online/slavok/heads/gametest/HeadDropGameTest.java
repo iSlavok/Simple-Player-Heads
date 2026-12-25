@@ -5,7 +5,7 @@ import online.slavok.heads.events.PlayerDeathEvent;
 
 import java.util.UUID;
 
-//? if >=1.21 {
+//? if >=1.21.5 {
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 //?} else {
 /*import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -48,13 +48,13 @@ import net.minecraft.enchantment.Enchantment;
  * code (not the item itself) attaches the profile. Booting the gametest server also loads
  * the mixin target class; with a required mixin, a wrong target would crash on load.
  */
-//? if >=1.21 {
+//? if >=1.21.5 {
 public class HeadDropGameTest {
 //?} else {
 /*public class HeadDropGameTest implements FabricGameTest {*/
 //?}
 
-    //? if >=1.21 {
+    //? if >=1.21.5 {
     @GameTest
     //?} elif >=1.19 {
     /*@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)*/
@@ -81,7 +81,7 @@ public class HeadDropGameTest {
     }
     //?}
 
-    //? if >=1.21 {
+    //? if >=1.21.5 {
     @GameTest
     //?} elif >=1.19 {
     /*@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)*/
@@ -127,7 +127,7 @@ public class HeadDropGameTest {
         if (want != got) throw new RuntimeException("dropChance expected " + want + " got " + got);
     }
 
-    //? if >=1.21 {
+    //? if >=1.21.5 {
     @GameTest
     //?} elif >=1.19 {
     /*@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)*/
@@ -138,9 +138,9 @@ public class HeadDropGameTest {
     /*public void lootingLevelReadsEnchantment(GameTestHelper context) {
         Level world = context.getLevel();
         ItemStack sword = lootingSword(world);
-        if (PlayerDeathEvent.lootingLevel(sword, world) != 2)
-            throw new RuntimeException("expected Looting 2, got " + PlayerDeathEvent.lootingLevel(sword, world));
-        if (PlayerDeathEvent.lootingLevel(new ItemStack(Items.STICK), world) != 0)
+        if (PlayerDeathEvent.lootingLevel(sword) != 2)
+            throw new RuntimeException("expected Looting 2, got " + PlayerDeathEvent.lootingLevel(sword));
+        if (PlayerDeathEvent.lootingLevel(new ItemStack(Items.STICK)) != 0)
             throw new RuntimeException("control failed: a plain item reported Looting");
         context.succeed();
     }*/
@@ -148,9 +148,9 @@ public class HeadDropGameTest {
     public void lootingLevelReadsEnchantment(TestContext context) {
         ServerWorld world = context.getWorld();
         ItemStack sword = lootingSword(world);
-        if (PlayerDeathEvent.lootingLevel(sword, world) != 2)
-            throw new RuntimeException("expected Looting 2, got " + PlayerDeathEvent.lootingLevel(sword, world));
-        if (PlayerDeathEvent.lootingLevel(new ItemStack(Items.STICK), world) != 0)
+        if (PlayerDeathEvent.lootingLevel(sword) != 2)
+            throw new RuntimeException("expected Looting 2, got " + PlayerDeathEvent.lootingLevel(sword));
+        if (PlayerDeathEvent.lootingLevel(new ItemStack(Items.STICK)) != 0)
             throw new RuntimeException("control failed: a plain item reported Looting");
         context.complete();
     }
@@ -168,8 +168,13 @@ public class HeadDropGameTest {
         *///?} elif >=1.21 {
         ServerWorld world = (ServerWorld) rawWorld;
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        //? if >=1.21.2 {
         RegistryEntry<Enchantment> looting = world.getRegistryManager()
                 .getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.LOOTING);
+        //?} else {
+        /*RegistryEntry<Enchantment> looting = world.getRegistryManager()
+                .get(RegistryKeys.ENCHANTMENT).entryOf(Enchantments.LOOTING);
+        *///?}
         sword.addEnchantment(looting, 2);
         return sword;
         //?} else {

@@ -6,7 +6,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
-//? if >=1.21 {
+//? if >=1.21.5 {
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 //?} else {
 /*import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -24,13 +24,13 @@ import net.minecraft.test.TestContext;
  * config, and that TOML must carry the section with backward-compatible defaults (enabled off).
  * Driving it through ConfigManager exercises the real encode path the mod uses at startup.
  */
-//? if >=1.21 {
+//? if >=1.21.5 {
 public class ConfigGameTest {
 //?} else {
 /*public class ConfigGameTest implements FabricGameTest {*/
 //?}
 
-    //? if >=1.21 {
+    //? if >=1.21.5 {
     @GameTest
     //?} elif >=1.19 {
     /*@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)*/

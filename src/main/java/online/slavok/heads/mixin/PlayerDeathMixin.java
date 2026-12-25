@@ -23,13 +23,13 @@ public class PlayerDeathMixin {
 	/*@Inject(at = @At("HEAD"), method = "die")
 	private void simplePlayerHeads$onDeath(DamageSource damageSource, CallbackInfo info) {
 		ServerPlayer self = (ServerPlayer) (Object) this;
-		PlayerDeathEvent.onPlayerDeath(self.getGameProfile(), self.getInventory(), damageSource);
+		PlayerDeathEvent.onPlayerDeath(self, damageSource);
 	}
 	*///?} else {
 	@Inject(at = @At("HEAD"), method = "onDeath")
 	private void simplePlayerHeads$onDeath(DamageSource damageSource, CallbackInfo info) {
 		ServerPlayerEntity self = (ServerPlayerEntity) (Object) this;
-		PlayerDeathEvent.onPlayerDeath(self.getGameProfile(), self.getInventory(), damageSource);
+		PlayerDeathEvent.onPlayerDeath(self, damageSource);
 	}
 	//?}
 }

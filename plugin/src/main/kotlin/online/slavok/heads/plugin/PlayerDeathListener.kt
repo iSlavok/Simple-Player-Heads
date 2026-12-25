@@ -1,6 +1,7 @@
 package online.slavok.heads.plugin
 
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -20,6 +21,10 @@ class PlayerDeathListener(
     private val random: Random = Random(),
 ) : Listener {
 
+    // Looked up by key: the constant is LOOT_BONUS_MOBS before 1.20.5 and LOOTING after.
+    @Suppress("DEPRECATION")
+    private val looting = Enchantment.getByKey(NamespacedKey.minecraft("looting"))
+
     // PlayerDeathEvent is not Cancellable, so no ignoreCancelled here.
     @EventHandler
     fun onDeath(event: PlayerDeathEvent) {
@@ -36,8 +41,12 @@ class PlayerDeathListener(
 
         val head = createHead(victim)
         // Mirror the mod: head joins the death drops by default; with keepInventory it stays on the player.
-        if (event.keepInventory) victim.inventory.addItem(head)
-        else event.drops.add(head)
+        if (event.keepInventory) {
+            // A full inventory returns the head instead of taking it: leave it at the player's feet.
+            victim.inventory.addItem(head).values.forEach { victim.world.dropItem(victim.location, it) }
+        } else {
+            event.drops.add(head)
+        }
     }
 
     private fun rolls(chance: Double): Boolean = when {
@@ -48,7 +57,7 @@ class PlayerDeathListener(
 
     /** Looting level of [weapon]; 0 for AIR or an un-enchanted item. */
     private fun lootingLevel(weapon: ItemStack): Int =
-        weapon.getEnchantmentLevel(Enchantment.LOOTING)
+        looting?.let(weapon::getEnchantmentLevel) ?: 0
 
     private fun createHead(owner: Player): ItemStack {
         val head = ItemStack(Material.PLAYER_HEAD)

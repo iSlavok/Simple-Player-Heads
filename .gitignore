@@ -42,3 +42,10 @@ replay_*.log
 # local planning docs
 
 docs/
+
+# Byte-compiled helper scripts under scripts/
+__pycache__/
+*.pyc
+
+# written by the unit tests, next to each version node
+versions/*/logs/

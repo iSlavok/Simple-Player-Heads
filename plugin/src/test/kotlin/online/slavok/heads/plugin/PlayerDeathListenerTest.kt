@@ -4,6 +4,7 @@ import org.bukkit.Material
 import org.bukkit.damage.DamageSource
 import org.bukkit.damage.DamageType
 import org.bukkit.enchantments.Enchantment
+import org.bukkit.entity.Item
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.inventory.ItemStack
@@ -97,6 +98,29 @@ class PlayerDeathListenerTest {
         listener.onDeath(event)
 
         assertEquals(1, heads(event.drops))
+    }
+
+    @Test
+    fun `keepInventory puts the head into the inventory`() {
+        val victim = server.addPlayer()
+
+        PlayerDeathListener({ HeadConfig() }).onDeath(deathEvent(victim, null).apply { keepInventory = true })
+
+        assertEquals(1, heads(victim.inventory.storageContents.filterNotNull()))
+    }
+
+    @Test
+    fun `keepInventory with a full inventory drops the head at the player`() {
+        val world = server.addSimpleWorld("world")
+        val victim = server.addPlayer()
+        victim.teleport(world.spawnLocation)
+        // Every slot, armour included: MockBukkit's addItem fills those too, a real server does not.
+        victim.inventory.contents = Array(victim.inventory.contents.size) { ItemStack(Material.STONE, 64) }
+
+        PlayerDeathListener({ HeadConfig() }).onDeath(deathEvent(victim, null).apply { keepInventory = true })
+
+        val dropped = world.getEntitiesByClass(Item::class.java).map { it.itemStack }
+        assertEquals(1, heads(dropped))
     }
 
     /** A Random whose nextDouble() always returns `value`. */

@@ -1,6 +1,6 @@
 # Simple Player Heads
 
-This is a Fabric mod for customizing player head drops. It supports Minecraft **1.18.2 through 26.2** from a single source (built per version with [Stonecutter](https://stonecutter.kikugie.dev/)).
+This is a Fabric mod for customizing player head drops. It supports every Minecraft release from **1.18 to 26.4.1** from a single source (built per version with [Stonecutter](https://stonecutter.kikugie.dev/)).
 
 ## Features
 
@@ -43,9 +43,12 @@ looting3 = 1.0
   above III uses `looting3`. Example: `noLooting = 0.0`, `looting3 = 1.0` drops a head
   only when the killer used a Looting III weapon.
 
+If the inventory is full, the head is dropped at the player's feet. A config file that cannot be
+read is left untouched: the defaults are used until you fix it.
+
 You can also edit these options in-game from the [Mod Menu](https://modrinth.com/mod/modmenu)
 config screen. The screen uses [YACL](https://modrinth.com/mod/yacl) on Minecraft 1.20+ and
-[Cloth Config](https://modrinth.com/mod/cloth-config) on 1.18–1.19 — install the one matching
+[Cloth Config](https://modrinth.com/mod/cloth-config) on 1.18–1.19.4 — install the one matching
 your version. Neither is bundled; the mod works fine without a screen (edit the config file).
 
 
@@ -70,21 +73,25 @@ behavior. It lives in `plugin/` as a standalone build.
   `noLooting`/`looting1`/`looting2`/`looting3` drop chances). Edit and restart/reload
   the server to apply.
 
-One jar runs Spigot, Paper, Purpur and Folia (it declares `folia-supported: true`).
+One jar runs Spigot, Paper, Purpur and Folia (it declares `folia-supported: true`), 1.18 to 26.4.1.
 
 ## Building
 
-`./gradlew build` builds a jar per supported version into `versions/<version>/build/libs/`.
-The yarn range (1.18.2–1.21.8) builds on JDK 17/21; Minecraft 26+ is unobfuscated and
-only builds on JDK 25.
+`./gradlew build` builds a jar per version group into `versions/<version>/build/libs/`, and runs
+the unit tests and gametests. Gradle runs on JDK 25; JDK 17 and 21 must be installed too.
+
+## Checking
+
+- `scripts/check.sh`: build, tests, plugin, and every jar compared with the real files of every
+  Minecraft version it claims.
+- `scripts/check.sh --smoke`: also starts a real server of each version (mod and plugin), where two
+  scripted players fight and die, and checks where the head ends up.
 
 ## Releasing
 
-CI publishes automatically on a `v*` tag (see `.github/workflows/release.yml`):
-it attaches every version's jar to a GitHub Release and publishes each to Modrinth.
-The released version is taken **from the tag** (`v1.0.2` → `1.0.2`), so you do not
-edit `mod_version` for a release — just tag. (`mod_version` in `gradle.properties`
-is only the default for local dev builds.)
+CI publishes on a `v*` tag only (see `.github/workflows/release.yml`): it runs
+`scripts/check.sh --smoke`, attaches the jars to a GitHub Release and publishes them to Modrinth.
+The released version is taken from the tag (`v1.0.2` → `1.0.2`).
 
 One-time setup:
 

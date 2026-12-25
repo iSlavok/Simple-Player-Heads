@@ -1,10 +1,12 @@
 import me.modmuss50.mpp.ReleaseType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     kotlin("jvm") version "2.4.10"
-    id("com.gradleup.shadow") version "9.6.0"
-    id("xyz.jpenilla.run-paper") version "3.0.2"
-    id("me.modmuss50.mod-publish-plugin") version "2.1.1"
+    id("com.gradleup.shadow") version "9.6.1"
+    id("xyz.jpenilla.run-paper") version "3.2.0"
+    id("me.modmuss50.mod-publish-plugin") version "2.2.1"
 }
 
 group = providers.gradleProperty("maven_group").get()
@@ -30,28 +32,50 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+kotlin {
+    // Compile on JDK 21; the jar targets Java 17 bytecode so it loads on 1.18+ servers. Tests stay
+    // at 21, which paper-api and MockBukkit require.
+    jvmToolchain(21)
 }
 
-kotlin {
-    jvmToolchain(21)
+tasks.named<KotlinCompile>("compileKotlin") {
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+}
+tasks.named<JavaCompile>("compileJava") {
+    options.release.set(17)
 }
 
 tasks.test {
     useJUnitPlatform()
 }
 
-// Shaded jar is the artifact servers load; keep the thin jar out of its way.
-tasks.jar {
-    archiveClassifier.set("thin")
-}
+// The shaded jar is the only artifact: a thin jar next to it would end up in the release.
+tasks.jar { enabled = false }
 tasks.shadowJar {
     archiveClassifier.set("")
+    from(rootDir.resolve("../LICENSE")) { rename { "LICENSE_simple-player-heads-plugin" } }
 }
 tasks.build {
     dependsOn(tasks.shadowJar)
 }
+
+// What this jar claims, for scripts/smoke_server.py --plugin. Paper never released builds for
+// 1.20.3, 1.21.2 and 26.1, so those three cannot be tested (nor run) there.
+val writeCompatManifest by tasks.registering {
+    val jarFile = tasks.shadowJar.flatMap { it.archiveFile }
+    val manifest = layout.buildDirectory.file("compat.json")
+    val versions = providers.gradleProperty("paper_versions").get().split(",")
+    inputs.property("versions", versions)
+    inputs.property("jar", jarFile.map { it.asFile.absolutePath })
+    outputs.file(manifest)
+    doLast {
+        val list = versions.joinToString(", ") { "\"$it\"" }
+        manifest.get().asFile.writeText(
+            """{"jar": "${jarFile.get().asFile.invariantSeparatorsPath}", "minecraft": [$list]}""" + "\n",
+        )
+    }
+}
+tasks.assemble { dependsOn(writeCompatManifest) }
 
 // Inject the project version into plugin.yml.
 tasks.processResources {
@@ -90,7 +114,7 @@ publishMods {
         // version list from Modrinth at publish time. The plugin has no dependencies.
         minecraftVersionRange {
             start = "1.18"
-            end = "26.2"
+            end = "26.4.1"
         }
     }
 }

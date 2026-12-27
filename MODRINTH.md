@@ -3,9 +3,6 @@
 Customize when player heads drop — on death, on kill, or only when the killer used a
 **Looting** weapon.
 
-A server-side **Fabric mod** and a **server plugin** (Bukkit, Spigot, Paper, Purpur, Folia) for
-Minecraft **1.18 – 26.4.1**. Players do not need to install anything.
-
 ## Features
 
 - **Customizable drops:** choose whether a head drops on self‑kill, on a kill by another

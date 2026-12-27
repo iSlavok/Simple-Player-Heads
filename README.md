@@ -89,7 +89,8 @@ the unit tests and gametests. Gradle runs on JDK 25; JDK 17 and 21 must be insta
 
 ## Releasing
 
-CI publishes on a `v*` tag only (see `.github/workflows/release.yml`): it runs
+The release workflow is switched off at the moment and releases are made locally, so pushing a tag
+publishes nothing. When it is on, CI publishes on a `v*` tag only (see `.github/workflows/release.yml`): it runs
 `scripts/check.sh --smoke`, attaches the jars to a GitHub Release and publishes them to Modrinth.
 The released version is taken from the tag (`v1.0.2` → `1.0.2`).
 

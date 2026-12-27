@@ -110,6 +110,9 @@ publishMods {
     modrinth {
         projectId = providers.gradleProperty("modrinth_id")
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+        // Modrinth guesses when this is missing, and rejects projects over it. Server-side only;
+        // players can join without the mod.
+        environment.set(SERVER_ONLY)
         // One Bukkit-API jar spans the whole range; let mod-publish-plugin resolve the concrete
         // version list from Modrinth at publish time. The plugin has no dependencies.
         minecraftVersionRange {

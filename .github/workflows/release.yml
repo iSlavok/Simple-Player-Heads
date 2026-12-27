@@ -1,8 +1,9 @@
 name: release
+# Only a tag releases: v1.2.3 publishes 1.2.3. There is no manual trigger, because without a
+# tag it would publish the development version from gradle.properties.
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -10,10 +11,12 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      # JDK 25 runs the daemon (so the 26+ nodes register); 17 and 21 are the
-      # toolchains the yarn versions compile against.
+      # The last version listed becomes the default JDK. It has to be 25: the Gradle daemon
+      # is pinned to it and the 26.x versions cannot be built with anything older.
       - uses: actions/setup-java@v4
         with:
           java-version: |
@@ -23,30 +26,20 @@ jobs:
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
 
-      # The mod version comes from the tag (v1.0.2 -> 1.0.2), overriding the
-      # gradle.properties default. Manual workflow_dispatch runs keep that default.
-      - name: Resolve version from tag
-        id: ver
+      # Gradle reads these as -Pmod_version / -Pplugin_version in every step below.
+      - name: Take the version from the tag
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            echo "arg=-Pmod_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "arg=" >> "$GITHUB_OUTPUT"
-          fi
+          echo "ORG_GRADLE_PROJECT_mod_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_plugin_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
-      # Build every version's jar (no gametest boot).
-      - run: ./gradlew assemble ${{ steps.ver.outputs.arg }} --stacktrace
+      # Builds the jars and tries them on real servers. Nothing is published if it fails.
+      - run: scripts/check.sh --smoke
 
-      # Build the standalone Bukkit plugin jar too (its own build, JDK 21 toolchain).
-      - run: ./gradlew -p plugin build ${{ steps.ver.outputs.arg }} --stacktrace
-
-      # softprops has no exclude patterns, so stage only the loadable (non-sources) jars.
-      # For the plugin, skip the thin (non-shaded) jar.
+      # softprops has no exclude patterns -> stage only the loadable (non-sources) jars.
       - name: Collect release jars
         run: |
-          mkdir -p release-jars
-          find versions -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} release-jars/ \;
-          find plugin/build/libs -name '*.jar' ! -name '*-thin.jar' ! -name '*-sources.jar' -exec cp {} release-jars/ \;
+          mkdir release-jars
+          find versions plugin -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} release-jars/ \;
           ls -la release-jars
       - uses: softprops/action-gh-release@v2
         with:
@@ -54,13 +47,5 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
 
-      - name: Publish mod to Modrinth
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: ./gradlew publishMods ${{ steps.ver.outputs.arg }} --stacktrace
-
-      # Standalone plugin → same Modrinth project, plugin loaders, "+plugin" version suffix.
-      - name: Publish plugin to Modrinth
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: ./gradlew -p plugin publishMods ${{ steps.ver.outputs.arg }} --stacktrace
+      - run: ./gradlew publishMods --stacktrace
+      - run: ./gradlew -p plugin publishMods --stacktrace

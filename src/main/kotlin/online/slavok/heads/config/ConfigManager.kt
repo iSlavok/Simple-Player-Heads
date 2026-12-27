@@ -5,40 +5,52 @@ import org.slf4j.LoggerFactory
 import java.io.File
 
 /**
- * Loads and persists the mod config. On a missing or malformed file it falls back to defaults
- * and (re)writes a valid file instead of crashing.
+ * Loads and persists the mod config. A missing file is created with the defaults, a readable one
+ * is rewritten so that options added by an update appear in it. A file that cannot be read or
+ * parsed is never overwritten: the defaults are used in memory until the next start.
  */
 class ConfigManager(private val configFile: File) {
     var config: Config = Config()
         private set
+
+    private var unreadable = false
 
     init {
         load()
     }
 
     private fun load() {
-        config = if (configFile.exists()) {
+        if (configFile.exists()) {
             try {
-                Toml.decodeFromString(Config.serializer(), configFile.readText())
+                config = Toml.decodeFromString(Config.serializer(), configFile.readText())
             } catch (e: Exception) {
-                LOGGER.error("Failed to parse {}, using defaults", configFile.name, e)
-                Config()
+                unreadable = true
+                LOGGER.error(
+                    "Could not read {}. Using the default settings; the file is left as it is. " +
+                        "Fix or delete it and restart.",
+                    configFile.absolutePath, e,
+                )
+                return
             }
-        } else {
-            Config()
         }
-        // Normalize the file: create it if missing, add any new fields with comments.
         save()
     }
 
-    /** Replaces the active config and persists it to disk. */
+    /** Replaces the active config and persists it to disk, unless the file there could not be read. */
     fun save(newConfig: Config = config) {
         config = newConfig
+        if (unreadable) {
+            LOGGER.error(
+                "Not saving the settings: {} could not be read and would be overwritten.",
+                configFile.absolutePath,
+            )
+            return
+        }
         try {
             configFile.parentFile?.mkdirs()
             configFile.writeText(Toml.encodeToString(Config.serializer(), config))
         } catch (e: Exception) {
-            LOGGER.error("Failed to write {}", configFile.name, e)
+            LOGGER.error("Failed to write {}", configFile.absolutePath, e)
         }
     }
 
